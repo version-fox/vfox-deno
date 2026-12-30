@@ -174,6 +174,12 @@ deno_in("/custom/deno/bin", banner("2.9.8"))
 deno_in("/home/test/.deno/bin", banner("2.9.8"))
 expect("2.9.8 /custom/deno/bin (installed by the Deno install script)")
 
+-- Skip mise's launchers even when they are the only Deno on PATH.
+reset({ HOME = "/home/test", MISE_DATA_DIR = "/tools", PATH = "/tools/shims:/home/test/.local/share/mise/shims" })
+deno_in("/tools/shims", banner("2.8.2"))
+deno_in("/home/test/.local/share/mise/shims", banner("2.8.3"))
+expect("")
+
 -- A file named deno that does not run is not an install.
 reset({ HOME = "/home/test", PATH = "/usr/bin" })
 deno_in("/usr/bin", "")

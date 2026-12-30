@@ -308,6 +308,7 @@ func newHarness(t *testing.T) *harness {
 
 // isolatedEnv returns base with the variables that point vfox and Deno at the
 // run's directories replaced: VFOX_HOME, HOME, USERPROFILE and DENO_INSTALL.
+// On Windows, MISE_DATA_DIR is under the fake home too.
 // PATH becomes a fixed list of system directories, so that a host Deno is not
 // found by accident. Shell activation state (__VFOX_*) is dropped. Everything
 // else is kept, so proxies, tokens and SYSTEMROOT still apply. Names compare
@@ -323,6 +324,10 @@ func isolatedEnv(base []string, goos, vfoxHome, home, denoInstall string) []stri
 		"USERPROFILE=" + home,
 		"DENO_INSTALL=" + denoInstall,
 		"PATH=" + path,
+	}
+	if goos == "windows" {
+		// Keep detection away from the host's mise installations.
+		set = append(set, "MISE_DATA_DIR="+filepath.Join(home, "mise"))
 	}
 	replaced := make(map[string]bool, len(set))
 	for _, kv := range set {
