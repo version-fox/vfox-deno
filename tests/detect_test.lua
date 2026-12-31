@@ -180,6 +180,11 @@ deno_in("/tools/shims", banner("2.8.2"))
 deno_in("/home/test/.local/share/mise/shims", banner("2.8.3"))
 expect("")
 
+-- A custom shims folder can also be one of the fixed locations.
+reset({ HOME = "/home/test", MISE_SHIMS_DIR = "/home/test/.cargo/bin", PATH = "/home/test/.cargo/bin" })
+deno_in("/home/test/.cargo/bin", banner("2.8.2"))
+expect("")
+
 -- A file named deno that does not run is not an install.
 reset({ HOME = "/home/test", PATH = "/usr/bin" })
 deno_in("/usr/bin", "")

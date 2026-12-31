@@ -176,4 +176,23 @@ expect(table.concat({
     "2.7.0 D:\\Tool Data\\installs\\deno\\2.7.0\\bin (installed by mise)",
 }, "\n"))
 
+-- With the installs outside the searched roots, no earlier version can
+-- hide a shim that is mistaken for an install on PATH.
+files = {}
+outputs = {}
+dirs = {}
+env = {
+    LOCALAPPDATA = "C:\\Local",
+    XDG_DATA_HOME = "D:\\Data",
+    MISE_SHIMS_DIR = "D:\\My Shims\\",
+    PATH = '"d:/my shims";D:\\mise-bin',
+}
+deno_in("d:/my shims", banner("2.8.2"))
+expect("")
+
+-- Only the configured folder is skipped, even for the same version.
+env.PATH = env.PATH .. ";D:\\My Shims-old"
+deno_in("D:\\My Shims-old", banner("2.8.2"))
+expect("2.8.2 D:\\My Shims-old (found on PATH)")
+
 print("PASS: " .. cases .. " Windows Detect cases")

@@ -300,11 +300,15 @@ end
 --- @return boolean
 local function is_mise_shims(dir)
     local path = key(dir)
+    local shims = os.getenv("MISE_SHIMS_DIR")
+    if shims ~= nil and shims ~= "" and path == key(shims) then
+        return true
+    end
     local custom = from(os.getenv("MISE_DATA_DIR"), "shims")
     return path:match("/mise/shims$") ~= nil or (custom ~= "" and path == key(custom))
 end
 
---- Returns the absolute folders of PATH other than mise's shims, in order.
+--- Returns the absolute folders of PATH in order.
 --- @return table
 local function path_entries()
     local value = os.getenv("PATH") or ""
@@ -312,7 +316,7 @@ local function path_entries()
     local entries = {}
     for entry in (value .. separator):gmatch("(.-)" .. separator) do
         local dir = (trim(entry):gsub('^"(.*)"$', "%1"))
-        if dir ~= "" and is_absolute(dir) and not is_mise_shims(dir) then
+        if dir ~= "" and is_absolute(dir) then
             table.insert(entries, dir)
         end
     end
@@ -329,7 +333,7 @@ function detect.find_all()
     local seen_versions = {}
 
     local function consider(dir, note)
-        if dir == "" or seen_dirs[key(dir)] or is_vfox_managed(dir) then
+        if dir == "" or seen_dirs[key(dir)] or is_vfox_managed(dir) or is_mise_shims(dir) then
             return
         end
         seen_dirs[key(dir)] = true

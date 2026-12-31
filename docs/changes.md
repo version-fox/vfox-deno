@@ -4,6 +4,10 @@
 
 What changed in each release, as a user notices it. GitHub's release pages list the pull requests.
 
+## Unreleased
+
+- On Windows, `vfox link --detect deno` now finds the Deno versions installed by mise even when they are off `PATH`. It skips moving junctions such as `latest`. On all platforms it skips mise's shims, including the folder set by `MISE_SHIMS_DIR`. See [link.md](link.md).
+
 ## 0.2.3 (2026-11-21)
 
 - On Linux and macOS, `vfox install` sets the execute bit on `deno` after it unpacks the archive. Deno 0.36.0's Linux archive leaves the bit off, so `vfox exec deno@0.36.0 -- deno --version` failed with `permission denied`; it now prints `deno 0.36.0`. An install made before 0.2.3 keeps the bit off, see [troubleshooting.md](troubleshooting.md).
