@@ -20,7 +20,7 @@ The version was empty. Name one, such as `latest` or `2`.
 
 ## Reaching GitHub
 
-The releases list and the downloads come from GitHub.
+The release notes and downloads come from GitHub. If a stable release is missing from the list, also check that you can reach [Deno's CLI build index](https://dl.deno.land/versions.json). Some releases appear only there.
 
 **`Failed to fetch Deno releases from https://raw.githubusercontent.com/denoland/deno/main/Releases.md: ...`**
 
@@ -32,7 +32,7 @@ GitHub answered with an error status. Try again later.
 
 **`No Deno versions found in ...; the upstream response may have changed`**
 
-The release list was read, but no release heading in it could be parsed. This means Deno changed the format of its `Releases.md`. Please report it, with the output of `vfox --debug search deno`.
+The plugin could read `Releases.md` but found no stable releases in either source. Please report this with the output of `vfox --debug search deno`.
 
 ## Downloads and checksums
 

@@ -6,6 +6,7 @@
 
 ## 未发布
 
+- `vfox search deno` 现在也会列出发布说明中遗漏的稳定版。在提供相应下载的平台上，你可以安装 `deno@2.3.1`，而 `deno@2.2` 会选中 2.2.15。即使旧版本系列后来又发布了补丁，`latest` 和版本前缀也会选中匹配的最高版本。
 - 在 Windows 上，即使 mise 安装的各个 Deno 版本不在 `PATH` 中，`vfox link --detect deno` 也能找到它们。插件会跳过 `latest` 等指向可变版本的目录联接。在所有平台上，插件都会跳过 mise 的启动器目录，包括通过 `MISE_SHIMS_DIR` 指定的目录。参见 [link.md](link.md)。
 
 ## 0.2.3 (2026-11-21)

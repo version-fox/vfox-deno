@@ -12,14 +12,16 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
--- PreInstall asks Available for the release list and the checksum file of the
--- download. Both are answered from tables here, so the tests stay offline.
+-- Answer requests for both release sources and the checksum file offline.
 local test = require("vfox.test")
 
 local RELEASES = table.concat({
     "# Releases",
+    -- A backport can appear above a newer release in the notes.
+    "### 2.5.7 / 2026.10.22",
     "### 2.9.8 / 2026.10.21",
     "### 2.7.0 / 2026.06.01",
+    "### 2.2.12 / 2025.04.01",
     "### 2.1.10 / 2025.01.01",
     "### 2.1.4 / 2024.12.01",
     "### 1.46.3 / 2025.02.01",
@@ -36,6 +38,9 @@ local plugin = test.load({
     arch = "amd64",
     http = function(request)
         table.insert(requests, request.url)
+        if request.url == "https://dl.deno.land/versions.json" then
+            return { status_code = 200, body = [[{"cli":["v2.2.15","v2.3.1"]}]] }
+        end
         if request.url:sub(-#".sha256sum") == ".sha256sum" then
             if state.checksum ~= nil then
                 return state.checksum.response, state.checksum.err
@@ -83,6 +88,8 @@ local LINUX = "deno-x86_64-unknown-linux-gnu.zip"
 -- Versions: latest, a major, a minor, an exact release, and the forms users type.
 resolves("latest", "2.9.8", download("2.9.8", LINUX), DIGEST)
 resolves("2", "2.9.8", download("2.9.8", LINUX), DIGEST)
+resolves("2.3.1", "2.3.1", download("2.3.1", LINUX), DIGEST)
+resolves("2.2", "2.2.15", download("2.2.15", LINUX), DIGEST)
 resolves("2.1", "2.1.10", download("2.1.10", LINUX), DIGEST)
 resolves("2.1.4", "2.1.4", download("2.1.4", LINUX), DIGEST)
 resolves("1", "1.46.3", download("1.46.3", LINUX), DIGEST)
