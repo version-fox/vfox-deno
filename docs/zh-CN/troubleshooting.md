@@ -20,7 +20,7 @@
 
 ## 访问 GitHub
 
-发布版本列表和下载内容都来自 GitHub。
+发布说明和下载内容来自 GitHub。如果列表中缺少某个稳定版，请同时检查能否访问 [Deno 的 CLI 构建索引](https://dl.deno.land/versions.json)。有些版本只在该索引中列出。
 
 **`Failed to fetch Deno releases from https://raw.githubusercontent.com/denoland/deno/main/Releases.md: ...`**
 
@@ -32,7 +32,7 @@ GitHub 返回了错误状态。请稍后再试。
 
 **`No Deno versions found in ...; the upstream response may have changed`**
 
-发布版本列表已被读取，但其中没有任何发布版本标题能够被解析。这意味着 Deno 更改了其 `Releases.md` 的格式。请报告该问题，并附上 `vfox --debug search deno` 的输出。
+插件成功读取了 `Releases.md`，但两个来源都没有提供可解析的稳定版。请报告该问题，并附上 `vfox --debug search deno` 的输出。
 
 ## 下载与校验和
 

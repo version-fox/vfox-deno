@@ -15,6 +15,7 @@
 local util = {}
 
 util.ReleaseURL = "https://raw.githubusercontent.com/denoland/deno/main/Releases.md"
+util.VersionsURL = "https://dl.deno.land/versions.json"
 util.DownloadURL = "https://github.com/denoland/deno/releases/download/v%s/%s"
 
 --- The first release with a download for each platform, by the names that
@@ -66,7 +67,7 @@ end
 --- @param a string
 --- @param b string
 --- @return boolean
-local function older(a, b)
+function util.older(a, b)
     local x = { a:match("^(%d+)%.(%d+)%.(%d+)$") }
     local y = { b:match("^(%d+)%.(%d+)%.(%d+)$") }
     for i = 1, 3 do
@@ -92,7 +93,7 @@ function util:noDownloadReason(version)
         return "Deno published no archive for it on any platform"
     end
     local first = self.FirstDownload[platform.osType][platform.archType]
-    if older(version, first) then
+    if util.older(version, first) then
         return "downloads for this platform start with " .. first
     end
     return nil

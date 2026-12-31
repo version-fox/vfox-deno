@@ -12,18 +12,21 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
--- Available reads Deno's Releases.md, so these tests answer its requests from
--- a table and never reach the network.
+-- Answer requests for the release notes and the CLI index offline.
 local test = require("vfox.test")
 
+local RELEASES_URL = "https://raw.githubusercontent.com/denoland/deno/main/Releases.md"
+local INDEX_URL = "https://dl.deno.land/versions.json"
 local state = {}
-local requests = {}
 
 local plugin = test.load({
     os = "linux",
     arch = "amd64",
     http = function(request)
-        table.insert(requests, request.url)
+        if request.url == INDEX_URL then
+            return state.index, state.indexError
+        end
+        assert(request.url == RELEASES_URL, request.url)
         return state.response, state.requestError
     end,
 })
@@ -61,9 +64,9 @@ state.response = {
     body = table.concat({
         "# Releases",
         "",
-        "### 2.9.8 / 2026.10.21",
-        "- fix(core): something",
         "### 2.9.7 / 2026.09.16",
+        "- fix(core): something",
+        "### 2.9.8 / 2026.10.21",
         "#### Notes",
         "### 2.9.8 / 2026.10.21",
         "### 2.2.0-rc.1 / 2025.01.02",
@@ -72,11 +75,34 @@ state.response = {
         "",
     }, "\n"),
 }
-assert(listed() == "2.9.8 2.9.7 2.7.0 2.1.10", listed())
-assert(requests[#requests] == "https://raw.githubusercontent.com/denoland/deno/main/Releases.md", requests[#requests])
+-- Some stable builds appear only in the CLI index. Keep one copy of each
+-- release, in numeric order, with the same download checks for both sources.
+state.index = {
+    status_code = 200,
+    body = [[{
+        "cli": [
+            "v1.11.4","v1.11.5","v1.43.1","v2.1.13","v2.1.14","v2.2.13","v2.2.14","2.2.15","v2.3.1",
+            "v2.2.9","v2.9.7","v2.3.1","v2.10.0-rc.1","v1.10.0","v0.35.0",3
+        ],
+        "std": ["v9.0.0"]
+    }]],
+}
+local merged = listed()
+assert(merged == "2.9.8 2.9.7 2.7.0 2.3.1 2.2.15 2.2.14 2.2.13 2.2.9 2.1.14 2.1.13 2.1.10 1.43.1 1.11.5 1.11.4", merged)
 cases = cases + 1
 
-local RELEASES_URL = "https://raw.githubusercontent.com/denoland/deno/main/Releases.md"
+-- An unreadable index must leave the release notes usable.
+local function notes_only(response, err)
+    state.index, state.indexError = response, err
+    local got = listed()
+    assert(got == "2.9.8 2.9.7 2.7.0 2.1.10", got)
+    cases = cases + 1
+end
+notes_only(nil, "timeout")
+notes_only({ status_code = 503, body = [[{"cli":["v2.3.1"]}]] })
+notes_only({ status_code = 200, body = "invalid JSON" })
+notes_only({ status_code = 200, body = [[{"cli":"v2.3.1"}]] })
+state.index = { status_code = 200, body = [[{"cli":[]}]] }
 
 -- A timeout names the release list it could not fetch.
 state.requestError = "timeout"

@@ -6,7 +6,7 @@
 
 ```
 metadata.lua                  plugin name, version, notes and minimum vfox version
-hooks/available.lua           vfox search: the stable releases with a download for the platform, from Deno's Releases.md
+hooks/available.lua           vfox search: stable builds for the platform from Releases.md and the CLI index
 hooks/pre_install.lua         vfox install: resolves the version, the download and its SHA-256
 hooks/post_install.lua        sets the execute bit on deno, which some archives leave off
 hooks/env_keys.lua            PATH, the folder the install holds

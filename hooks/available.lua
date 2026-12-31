@@ -14,11 +14,23 @@
 
 local util = require("util")
 local http = require("http")
+local json = require("json")
+
+-- Some stable builds have no heading in Releases.md. The CLI index fills
+-- those gaps, but the release notes remain usable if the index is down.
+local function cli_versions()
+    local resp, err = http.get({ url = util.VersionsURL })
+    if err == nil and resp and resp.status_code == 200 then
+        local ok, index = pcall(json.decode, resp.body)
+        if ok and type(index) == "table" and type(index.cli) == "table" then
+            return index.cli
+        end
+    end
+    return {}
+end
 
 --- Returns the stable versions that Deno has released for this platform, newest
---- first. The list comes from the headings of Deno's Releases.md, which name
---- each release as `### 2.9.8 / 2026.10.21`. Pre-releases are left out, and so
---- are the releases with no download for this platform (see util:noDownloadReason).
+--- first by version number. Backports can appear above newer versions in the notes.
 --- @param ctx table Empty table used as context, for future extension
 --- @return table Descriptions of available versions and accompanying tool descriptions
 function PLUGIN:Available(ctx)
@@ -34,8 +46,7 @@ function PLUGIN:Available(ctx)
     local listed = 0
     local result = {}
     local seen = {}
-    for line in string.gmatch(resp.body or "", "[^\r\n]+") do
-        local version = line:match("^###%s+v?(%d+%.%d+%.%d+)%s*/")
+    local function add(version)
         if version and not seen[version] then
             seen[version] = true
             listed = listed + 1
@@ -47,11 +58,22 @@ function PLUGIN:Available(ctx)
             end
         end
     end
+    for line in string.gmatch(resp.body or "", "[^\r\n]+") do
+        add(line:match("^###%s+v?(%d+%.%d+%.%d+)%s*/"))
+    end
+    for _, entry in ipairs(cli_versions()) do
+        if type(entry) == "string" then
+            add(entry:match("^v?(%d+%.%d+%.%d+)$"))
+        end
+    end
     if listed == 0 then
         error("No Deno versions found in " .. util.ReleaseURL .. "; the upstream response may have changed")
     end
     if #result == 0 then
         error("No Deno version has a download for this platform in " .. util.ReleaseURL)
     end
+    table.sort(result, function(a, b)
+        return util.older(b.version, a.version)
+    end)
     return result
 end

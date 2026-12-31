@@ -6,6 +6,7 @@ What changed in each release, as a user notices it. GitHub's release pages list 
 
 ## Unreleased
 
+- `vfox search deno` now includes stable builds missing from the release notes. You can install `deno@2.3.1`, and `deno@2.2` selects 2.2.15 on platforms with those downloads. `latest` and version prefixes select the highest matching version even when an older release line gets a later patch.
 - On Windows, `vfox link --detect deno` now finds the Deno versions installed by mise even when they are off `PATH`. It skips moving junctions such as `latest`. On all platforms it skips mise's shims, including the folder set by `MISE_SHIMS_DIR`. See [link.md](link.md).
 
 ## 0.2.3 (2026-11-21)
