@@ -12,7 +12,7 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
--- The Windows roots: the install script, Cargo, Scoop, winget, Program Files
+-- The Windows roots: the install script, Cargo, mise, Scoop, winget, Program Files
 -- and PATH. Folders are faked as in detect_test.lua.
 local test = require("vfox.test")
 local plugin = test.load({
@@ -141,5 +141,58 @@ expect(table.concat({
     "2.7.0 D:\\scoop\\apps\\deno\\current (installed by Scoop)",
     "2.9.8 D:\\deno\\bin (installed by the Deno install script)",
 }, "\n"))
+
+-- mise keeps moving junctions alongside the actual version directories.
+files = {}
+outputs = {}
+dirs = {}
+env = { LOCALAPPDATA = "C:\\Local", PATH = "" }
+local installs = "C:\\Local\\mise\\installs\\deno"
+children(installs, { "2", "2.8", "global", "latest", "2.8.2", "2.8.3" })
+for _, name in ipairs({ "2", "2.8", "global", "latest", "2.8.3" }) do
+    deno_in(installs .. "\\" .. name .. "\\bin", banner("2.8.3"))
+end
+deno_in(installs .. "\\2.8.2\\bin", banner("2.8.2"))
+local versions = table.concat({
+    "2.8.2 " .. installs .. "\\2.8.2\\bin (installed by mise)",
+    "2.8.3 " .. installs .. "\\2.8.3\\bin (installed by mise)",
+}, "\n")
+expect(versions)
+
+-- The shim may report a different version from either install.
+env.PATH = "C:\\Local\\MISE\\shims\\"
+deno_in("C:\\Local\\MISE\\shims", banner("2.9.0"))
+expect(versions)
+
+-- A custom data directory replaces the default and has its own shims.
+env.MISE_DATA_DIR = "D:\\Tool Data"
+env.PATH = 'C:\\Tools;"D:/tool data/Shims";C:\\Local\\MISE\\shims'
+children("D:\\Tool Data\\installs\\deno", { "2.7.0" })
+deno_in("D:\\Tool Data\\installs\\deno\\2.7.0\\bin", banner("2.7.0"))
+deno_in("D:/tool data/Shims", banner("2.9.1"))
+deno_in("C:\\Tools", banner("2.5.0"))
+expect(table.concat({
+    "2.5.0 C:\\Tools (found on PATH)",
+    "2.7.0 D:\\Tool Data\\installs\\deno\\2.7.0\\bin (installed by mise)",
+}, "\n"))
+
+-- With the installs outside the searched roots, no earlier version can
+-- hide a shim that is mistaken for an install on PATH.
+files = {}
+outputs = {}
+dirs = {}
+env = {
+    LOCALAPPDATA = "C:\\Local",
+    XDG_DATA_HOME = "D:\\Data",
+    MISE_SHIMS_DIR = "D:\\My Shims\\",
+    PATH = '"d:/my shims";D:\\mise-bin',
+}
+deno_in("d:/my shims", banner("2.8.2"))
+expect("")
+
+-- Only the configured folder is skipped, even for the same version.
+env.PATH = env.PATH .. ";D:\\My Shims-old"
+deno_in("D:\\My Shims-old", banner("2.8.2"))
+expect("2.8.2 D:\\My Shims-old (found on PATH)")
 
 print("PASS: " .. cases .. " Windows Detect cases")

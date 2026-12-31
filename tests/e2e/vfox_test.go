@@ -269,6 +269,7 @@ func TestIsolatedEnv(t *testing.T) {
 		"__VFOX_PID=42",
 		"HTTPS_PROXY=http://proxy.example",
 		"Path=/mixed/case",
+		"Mise_Data_Dir=/host/mise",
 	}
 	const home, vfoxHome, install = "/run/home", "/run/vfox home", "/run/deno-install"
 
@@ -286,12 +287,13 @@ func TestIsolatedEnv(t *testing.T) {
 
 	win := isolatedEnv(base, "windows", vfoxHome, home, install)
 	assertEnv(t, win, "windows", map[string]string{
-		"VFOX_HOME":    vfoxHome,
-		"HOME":         home,
-		"USERPROFILE":  home,
-		"DENO_INSTALL": install,
-		"PATH":         `C:\Windows\System32;C:\Windows`,
-		"HTTPS_PROXY":  "http://proxy.example",
+		"MISE_DATA_DIR": filepath.Join(home, "mise"),
+		"VFOX_HOME":     vfoxHome,
+		"HOME":          home,
+		"USERPROFILE":   home,
+		"DENO_INSTALL":  install,
+		"PATH":          `C:\Windows\System32;C:\Windows`,
+		"HTTPS_PROXY":   "http://proxy.example",
 	})
 	assertNoText(t, win, "__VFOX_PID", "/host/bin", "/real/home", "/old/home", "/mixed/case")
 }

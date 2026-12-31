@@ -77,14 +77,14 @@ local function trim(value)
     return (value:match("^%s*(.-)%s*$"))
 end
 
---- Returns a directory path without its trailing separators, in lower case on
+--- Returns a path without trailing separators, in lower case with slashes on
 --- Windows, so one folder written two ways is seen once.
 --- @param path string
 --- @return string
 local function key(path)
     local value = (path:gsub("[/\\]+$", ""))
     if is_windows() then
-        value = value:lower()
+        value = value:lower():gsub("\\", "/")
     end
     return value
 end
@@ -239,16 +239,16 @@ function detect.compare(a, b)
 end
 
 --- Returns the folders that the Deno install script, Cargo, Homebrew, asdf,
---- mise, Scoop, winget and Program Files use, as {kind, path, note, prefix}.
+--- mise, Scoop, winget and Program Files use, as {kind, path, note, pattern}.
 --- kind "dir" holds the executable itself. "versions" holds one folder per
 --- version, with the executable in it or in its bin folder. "children" holds
---- one folder per install, and prefix narrows them to the names it starts with.
+--- one folder per install. An optional pattern filters the folder names.
 --- @return table
 local function candidate_roots()
     local roots = {}
-    local function add(kind, path, note, prefix)
+    local function add(kind, path, note, pattern)
         if path ~= nil and path ~= "" then
-            table.insert(roots, { kind = kind, path = path, note = note, prefix = prefix })
+            table.insert(roots, { kind = kind, path = path, note = note, pattern = pattern })
         end
     end
 
@@ -262,13 +262,24 @@ local function candidate_roots()
     add("dir", from(home, ".cargo", "bin"), "installed by Cargo")
 
     if is_windows() then
+        local local_app_data = os.getenv("LOCALAPPDATA")
+        local mise_data = os.getenv("MISE_DATA_DIR")
+        if mise_data == nil or mise_data == "" then
+            mise_data = from(local_app_data, "mise")
+        end
+        -- Skip moving junctions such as 2, 2.8, global and latest.
+        add("versions", from(mise_data, "installs", "deno"), "installed by mise", "^%d+%.%d+%.%d+")
         local scoop = os.getenv("SCOOP")
         if scoop ~= nil and scoop ~= "" then
             add("dir", from(scoop, "apps", "deno", "current"), "installed by Scoop")
         end
         add("dir", from(home, "scoop", "apps", "deno", "current"), "installed by Scoop")
-        local local_app_data = os.getenv("LOCALAPPDATA")
-        add("children", from(local_app_data, "Microsoft", "WinGet", "Packages"), "installed by winget", "DenoLand.Deno")
+        add(
+            "children",
+            from(local_app_data, "Microsoft", "WinGet", "Packages"),
+            "installed by winget",
+            "^DenoLand%.Deno"
+        )
         local program_files = os.getenv("ProgramFiles") or "C:\\Program Files"
         add("dir", from(program_files, "Deno"), "installed system-wide")
     else
@@ -284,7 +295,20 @@ local function candidate_roots()
     return roots
 end
 
---- Returns the folders of PATH that are absolute, in order.
+--- A mise shim launches the selected Deno, which can change after linking.
+--- @param dir string
+--- @return boolean
+local function is_mise_shims(dir)
+    local path = key(dir)
+    local shims = os.getenv("MISE_SHIMS_DIR")
+    if shims ~= nil and shims ~= "" and path == key(shims) then
+        return true
+    end
+    local custom = from(os.getenv("MISE_DATA_DIR"), "shims")
+    return path:match("/mise/shims$") ~= nil or (custom ~= "" and path == key(custom))
+end
+
+--- Returns the absolute folders of PATH in order.
 --- @return table
 local function path_entries()
     local value = os.getenv("PATH") or ""
@@ -309,7 +333,7 @@ function detect.find_all()
     local seen_versions = {}
 
     local function consider(dir, note)
-        if dir == "" or seen_dirs[key(dir)] or is_vfox_managed(dir) then
+        if dir == "" or seen_dirs[key(dir)] or is_vfox_managed(dir) or is_mise_shims(dir) then
             return
         end
         seen_dirs[key(dir)] = true
@@ -328,17 +352,15 @@ function detect.find_all()
     for _, root in ipairs(candidate_roots()) do
         if root.kind == "dir" then
             consider(root.path, root.note)
-        elseif root.kind == "children" then
+        else
             for _, name in ipairs(list_children(root.path)) do
-                if root.prefix == nil or name:sub(1, #root.prefix) == root.prefix then
-                    consider(detect.join(root.path, name), root.note)
+                if root.pattern == nil or name:match(root.pattern) then
+                    local dir = detect.join(root.path, name)
+                    consider(dir, root.note)
+                    if root.kind == "versions" then
+                        consider(detect.join(dir, "bin"), root.note)
+                    end
                 end
-            end
-        elseif root.kind == "versions" then
-            for _, name in ipairs(list_children(root.path)) do
-                local version_dir = detect.join(root.path, name)
-                consider(version_dir, root.note)
-                consider(detect.join(version_dir, "bin"), root.note)
             end
         end
     end

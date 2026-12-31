@@ -22,9 +22,10 @@ The plugin looks in these places, in this order:
 - Cargo: `~/.cargo/bin`
 - Homebrew kegs: `opt/deno/bin` under `/opt/homebrew`, `/usr/local` and Linuxbrew
 - asdf: each folder under `~/.asdf/installs/deno`
-- mise: each folder under `~/.local/share/mise/installs/deno`, and under `$MISE_DATA_DIR/installs/deno` when `MISE_DATA_DIR` is set
+- mise on Linux and macOS: each folder under `~/.local/share/mise/installs/deno`, and under `$MISE_DATA_DIR/installs/deno` when `MISE_DATA_DIR` is set
+- mise on Windows (unreleased): the version folders under `%LOCALAPPDATA%\mise\installs\deno`, or `%MISE_DATA_DIR%\installs\deno` when `MISE_DATA_DIR` is set. The plugin skips moving junctions such as `2`, `2.8` and `latest`.
 - Windows only: Scoop's `current` folder (`%SCOOP%\apps\deno\current`, or `~\scoop\apps\deno\current`), the winget package folder that starts with `DenoLand.Deno`, and `%ProgramFiles%\Deno`
-- Every absolute folder on `PATH`, which also covers the system directories such as `/usr/local/bin` and `/usr/bin`
+- Absolute folders on `PATH`, such as `/usr/local/bin` and `/usr/bin`. The plugin skips mise's `shims` folder, including a custom folder set by `MISE_SHIMS_DIR`, because its launcher can switch versions after linking.
 
 Each folder counts only when it holds the `deno` executable (`deno.exe` on Windows) and that executable runs `deno --version`. A file that is not a working Deno is skipped.
 

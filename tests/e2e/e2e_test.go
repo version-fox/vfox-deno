@@ -224,6 +224,24 @@ func (h *harness) detectAndLink(t *testing.T) {
 		}
 	}
 
+	h.checkDetectedCopy(t, dst)
+	if runtime.GOOS == "windows" {
+		// Repeat with only a mise installation, outside PATH.
+		miseBin := filepath.Join(h.home, "mise", "installs", "deno", denoPinned, "bin")
+		if err := os.MkdirAll(miseBin, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		miseExe := filepath.Join(miseBin, denoBinaryName())
+		if err := os.Rename(dst, miseExe); err != nil {
+			t.Fatal(err)
+		}
+		h.checkDetectedCopy(t, miseExe)
+	}
+}
+
+func (h *harness) checkDetectedCopy(t *testing.T, dst string) {
+	t.Helper()
+	spec := "deno@" + denoPinned
 	detect := h.vfox(t, "link", "--detect", "-y", "deno")
 	if !detect.ok() {
 		t.Fatalf("vfox link --detect -y deno failed: %s", detect)
